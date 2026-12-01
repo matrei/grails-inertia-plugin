@@ -13,7 +13,7 @@ Using Inertia.js allows using your favorite MVC server-side framework (Grails ob
 ## 🎬 Demo application
 
 ***Ping CRM*** is an application using this plugin\
-**[Source](https://github.com/matrei/pingcrm-grails) | [Live Demo](https://pingcrm.mattiasreichel.com)**
+**[Source](https://github.com/matrei/pingcrm-grails) | [Live Demo](https://pingcrm.matrei.dev)**
 
 >[!NOTE]
 >This is a port to Grails/Groovy of the original [Ping CRM demo](https://github.com/inertiajs/pingcrm) written in Laravel/PHP. 
