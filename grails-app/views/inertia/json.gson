@@ -2,23 +2,25 @@ import grails.plugin.inertia.InertiaPage
 import groovy.transform.Field
 
 @Field InertiaPage inertiaPage
+// Each with arguments of its own, also when they're empty: with a map alone, g.render(Map) takes the map for its
+// arguments, and renders a template when the map has a key named template, as a prop can have
 json {
     component inertiaPage.component
-    props g.render(inertiaPage.props)
+    props g.render(inertiaPage.props, [:])
     url inertiaPage.url
     version inertiaPage.version
-    if (inertiaPage.flash) flash g.render(inertiaPage.flash)
+    if (inertiaPage.flash) flash g.render(inertiaPage.flash, [:])
     if (inertiaPage.clearHistory) clearHistory true
     if (inertiaPage.encryptHistory) encryptHistory true
     if (inertiaPage.preserveFragment) preserveFragment true
-    if (inertiaPage.mergeProps) mergeProps g.render(inertiaPage.mergeProps)
-    if (inertiaPage.prependProps) prependProps g.render(inertiaPage.prependProps)
-    if (inertiaPage.deepMergeProps) deepMergeProps g.render(inertiaPage.deepMergeProps)
-    if (inertiaPage.matchPropsOn) matchPropsOn g.render(inertiaPage.matchPropsOn)
-    if (inertiaPage.scrollProps) scrollProps g.render(inertiaPage.scrollProps)
-    if (inertiaPage.rescuedProps) rescuedProps g.render(inertiaPage.rescuedProps)
-    if (inertiaPage.deferredProps) deferredProps g.render(inertiaPage.deferredProps)
-    if (inertiaPage.rescuedProps) rescuedProps g.render(inertiaPage.rescuedProps)
-    if (inertiaPage.sharedProps) sharedProps g.render(inertiaPage.sharedProps)
-    if (inertiaPage.onceProps) onceProps g.render(inertiaPage.onceProps)
+    if (inertiaPage.mergeProps) mergeProps g.render(inertiaPage.mergeProps, [:])
+    if (inertiaPage.prependProps) prependProps g.render(inertiaPage.prependProps, [:])
+    if (inertiaPage.deepMergeProps) deepMergeProps g.render(inertiaPage.deepMergeProps, [:])
+    if (inertiaPage.matchPropsOn) matchPropsOn g.render(inertiaPage.matchPropsOn, [:])
+    if (inertiaPage.scrollProps) scrollProps g.render(inertiaPage.scrollProps, [:])
+    if (inertiaPage.rescuedProps) rescuedProps g.render(inertiaPage.rescuedProps, [:])
+    if (inertiaPage.deferredProps) deferredProps g.render(inertiaPage.deferredProps, [:])
+    if (inertiaPage.rescuedProps) rescuedProps g.render(inertiaPage.rescuedProps, [:])
+    if (inertiaPage.sharedProps) sharedProps g.render(inertiaPage.sharedProps, [:])
+    if (inertiaPage.onceProps) onceProps g.render(inertiaPage.onceProps, [:])
 }
