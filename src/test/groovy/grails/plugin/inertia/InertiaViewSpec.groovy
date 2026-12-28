@@ -29,6 +29,30 @@ class InertiaViewSpec extends Specification implements JsonViewTest {
             result.json.version == '1'
     }
 
+    void 'props and flash named like the arguments of g.render are rendered as data'() {
+
+        given: 'a page with a prop and a flash message named template, and a prop named model'
+            final inertiaPage = new InertiaPage(
+                    component: 'Templates/Show',
+                    props: [template: [id: 'card', name: 'Business card'], model: 'A4'],
+                    url: '/templates/card',
+                    version: '1',
+                    flash: [template: 'Saved']
+            )
+
+        when: 'the json view is rendered'
+            final result = render(
+                    view: '/inertia/json',
+                    model: [inertiaPage: inertiaPage]
+            )
+
+        then: 'they are rendered as data, and not taken for a template to render'
+            result.json.props.template.id == 'card'
+            result.json.props.template.name == 'Business card'
+            result.json.props.model == 'A4'
+            result.json.flash.template == 'Saved'
+    }
+
     void 'optional page metadata is rendered only when present'() {
 
         given:
@@ -133,6 +157,8 @@ class InertiaViewSpec extends Specification implements JsonViewTest {
             result.json.scrollProps.posts.nextPage == 2
             result.json.deferredProps.default == ['permissions']
             result.json.rescuedProps == ['analytics']
+            // Once: parsing the JSON keeps only the last of keys that are there twice
+            result.jsonText.count('"rescuedProps"') == 1
             result.json.sharedProps == ['auth']
             result.json.onceProps.settings.prop == 'settings'
     }
