@@ -97,7 +97,10 @@ class RoutesGenerator implements ApplicationListener<ApplicationReadyEvent> {
         final allowedMethods = controllers.collectEntries {
             [(it.logicalPropertyName): it.getPropertyValue(ALLOWED_METHODS, Map) ?: [:]]
         } as Map<String, Map>
-        final routes = routeFilter(environment).filter(new RouteCollector().collect(urlMappingsHolder, controllerActions, allowedMethods))
+        final defaultActions = controllers.collectEntries {
+            [(it.logicalPropertyName): it.defaultAction]
+        } as Map<String, String>
+        final routes = routeFilter(environment).filter(new RouteCollector().collect(urlMappingsHolder, controllerActions, allowedMethods, defaultActions))
         final source = new RoutesModuleWriter().write(routes, environment.getProperty('server.servlet.context-path', ''))
         if (Files.exists(output) && Files.readString(output, StandardCharsets.UTF_8) == source) {
             log.debug('Inertia routes in {} are up to date', output)

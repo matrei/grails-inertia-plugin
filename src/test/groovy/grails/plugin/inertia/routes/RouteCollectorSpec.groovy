@@ -13,10 +13,16 @@ class RouteCollectorSpec extends Specification implements UrlMappingsUnitTest<Ro
                 organizations: ['index', 'store', 'edit', 'update', 'delete', 'restore', 'archive', 'export'],
                 dashboard: ['index'],
                 images: ['thumbnail'],
-                reports: ['index', 'summary']
+                reports: ['index', 'summary'],
+                people: ['list', 'edit', 'update', 'photo'],
+                adminHome: ['index', 'stats']
         ], [
                 organizations: [update: 'PATCH', restore: 'PUT', archive: 'POST', export: ['POST', 'GET']],
-                reports: [summary: ['GET', 'POST']]
+                reports: [summary: ['GET', 'POST']],
+                people: [update: 'POST']
+        ], [
+                people: 'list',
+                adminHome: 'index'
         ])
     }
 
@@ -80,11 +86,32 @@ class RouteCollectorSpec extends Specification implements UrlMappingsUnitTest<Ro
             route('organizations', 'export').template == '/organizations/export/{id?}'
     }
 
+    void 'a mapping with a controller and the action from the url gives a route for each action of the controller'() {
+
+        expect: 'the action filled in, and the methods the controller allows the action'
+            route('people', 'list').template == '/admin/people/list/{id?}'
+            route('people', 'edit').template == '/admin/people/edit/{id?}'
+            route('people', 'update').methods == ['post']
+    }
+
+    void 'an action with a mapping of its own keeps its route'() {
+
+        expect: 'the route of its own mapping, and not of the mapping of the controller'
+            route('people', 'photo').template == '/admin/people/{id}/photo'
+    }
+
+    void 'a mapping with a controller and no action gives a route for the default action of the controller'() {
+
+        expect: 'the default action at the url of the mapping, and the other actions from the generic mapping'
+            route('adminHome', 'index').template == '/admin'
+            route('adminHome', 'stats').template == '/adminHome/stats/{id?}'
+    }
+
     void 'mappings without a controller action are left out'() {
 
         expect: 'no controller routes for views and response codes'
-            controllerRoutes.every { it.controller in ['organizations', 'dashboard', 'images', 'reports', 'book', 'contact'] }
-            controllerRoutes.size() == 15
+            controllerRoutes.every { it.controller in ['organizations', 'dashboard', 'images', 'reports', 'book', 'contact', 'people', 'adminHome'] }
+            controllerRoutes.size() == 21
     }
 
     void 'a named mapping also gives a route under its name'() {
@@ -162,6 +189,9 @@ class RoutesTestUrlMappings {
         "/organizations/$id/restore" (controller: 'organizations', action: 'restore')
         name archiveOrganization: "/organizations/$id/archive" (controller: 'organizations', action: 'archive')
         "/img/$path**" (controller: 'images', action: 'thumbnail')
+        "/admin/people/$action?/$id?" (controller: 'people', namespace: 'admin')
+        "/admin/people/$id/photo" (controller: 'people', action: 'photo')
+        '/admin' (controller: 'adminHome', namespace: 'admin')
         "/reports/$year(.$format)?" (controller: 'reports', action: 'index')
         '/reports/summary' (controller: 'reports', action: 'summary', method: 'POST')
         name showBook: "/books/$id" (controller: 'book', action: 'show')

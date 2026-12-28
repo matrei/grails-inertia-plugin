@@ -29,9 +29,12 @@ import org.grails.web.mapping.ResponseCodeUrlMapping
  * Collects the routes of the controller actions from the URL mappings of an application.
  *
  * <p>A mapping that names its controller and action, such as {@code "/organizations/$id"(controller: 'organizations',
- * action: [PUT: 'update', DELETE: 'delete'])}, gives a route for each of its actions. A mapping that takes the
- * controller and action from the URL, such as {@code "/$controller/$action?/$id?"}, gives a route for each action of
- * each controller that no other mapping maps.</p>
+ * action: [PUT: 'update', DELETE: 'delete'])}, gives a route for each of its actions. A mapping that names its
+ * controller and takes the action from the URL, such as {@code "/admin/people/$action?/$id?"(controller: 'people')},
+ * gives a route for each action of the controller that no mapping of its own maps, and a mapping that names only its
+ * controller, such as {@code '/admin'(controller: 'adminHome')}, gives a route for the default action of the
+ * controller. A mapping that takes the controller and action from the URL, such as {@code "/$controller/$action?/$id?"},
+ * gives a route for each action of each controller that no other mapping maps.</p>
  *
  * <p>A named mapping, such as {@code name showBook: "/books/$id"(controller: 'book', action: 'show')}, also gives a
  * route under its name, whatever it maps to.</p>
@@ -53,12 +56,16 @@ class RouteCollector {
      * @param controllerActions the actions of each controller, by the logical name of the controller
      * @param allowedMethods the {@code allowedMethods} of each controller, by the logical name of the controller, with
      *        the method or methods each restricted action allows
+     * @param defaultActions the default action of each controller, by the logical name of the controller, for the
+     *        mappings that name only their controller
      * @return the routes of the controller actions, ordered by controller and in the order the mappings define them,
      *         followed by the routes of the named mappings, ordered by name
      */
-    List<Route> collect(UrlMappingsHolder holder, Map<String, Collection<String>> controllerActions, Map<String, Map> allowedMethods) {
+    List<Route> collect(UrlMappingsHolder holder, Map<String, Collection<String>> controllerActions, Map<String, Map> allowedMethods,
+                        Map<String, String> defaultActions = [:]) {
         final routes = new LinkedHashMap<String, Route>()
         final namedRoutes = new TreeMap<String, Route>()
+        final controllerMappings = [] as List<UrlMapping>
         final genericMappings = [] as List<UrlMapping>
         for (mapping in holder.urlMappings) {
             if (mapping instanceof ResponseCodeUrlMapping) {
@@ -68,10 +75,18 @@ class RouteCollector {
                 namedRoutes.putIfAbsent(mapping.mappingName, namedRoute(mapping, allowedMethods))
             }
             if (mapping.controllerName instanceof String) {
-                explicitRoutes(mapping, allowedMethods).each { routes.putIfAbsent(key(it), it) }
+                if (mapping.actionName instanceof String || mapping.actionName instanceof Map) {
+                    explicitRoutes(mapping, allowedMethods).each { routes.putIfAbsent(key(it), it) }
+                } else {
+                    controllerMappings << mapping
+                }
             } else if (variableNames(mapping).containsAll(['controller', 'action'])) {
                 genericMappings << mapping
             }
+        }
+        // After the mappings of single actions, so that an action with a mapping of its own keeps it
+        for (mapping in controllerMappings) {
+            controllerRoutes(mapping, controllerActions, allowedMethods, defaultActions).each { routes.putIfAbsent(key(it), it) }
         }
         for (mapping in genericMappings) {
             controllerActions.each { String controller, Collection<String> actions ->
@@ -109,6 +124,22 @@ class RouteCollector {
             it.toString().toLowerCase(Locale.ROOT)
         }
         methods ?: [DEFAULT_METHOD]
+    }
+
+    /**
+     * The routes of a mapping that names its controller but no action: of each action of the controller when the
+     * mapping takes the action from the URL, or else of the default action of the controller.
+     */
+    private static List<Route> controllerRoutes(UrlMapping mapping, Map<String, Collection<String>> controllerActions,
+                                                Map<String, Map> allowedMethods, Map<String, String> defaultActions) {
+        final controller = mapping.controllerName as String
+        if ('action' in variableNames(mapping)) {
+            return (controllerActions[controller] ?: []).collect { String action ->
+                new Route(controller, action, template(mapping, [action: action]), methods(mapping, controller, action, allowedMethods))
+            }
+        }
+        final action = defaultActions[controller]
+        return action ? [new Route(controller, action, template(mapping, [:]), methods(mapping, controller, action, allowedMethods))] : []
     }
 
     private List<Route> explicitRoutes(UrlMapping mapping, Map<String, Map> allowedMethods) {
