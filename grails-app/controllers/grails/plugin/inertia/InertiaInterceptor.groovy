@@ -24,6 +24,7 @@ import org.springframework.http.HttpStatus
 import grails.config.Config
 import grails.core.support.GrailsConfigurationAware
 import grails.util.Holders
+import org.grails.web.util.WebUtils
 
 import static Inertia.INERTIA_ATTRIBUTE_VERSION
 import static Inertia.INERTIA_ATTRIBUTE_VITE
@@ -109,8 +110,13 @@ class InertiaInterceptor implements GrailsConfigurationAware {
             }
         }
 
-        // The page loads the JavaScript from the Vite dev server, or the built assets of the entry in the manifest
         if (isInertiaHtmlView) {
+            // The page is a whole document: no layout, which grails-layout and grails-sitemesh3 would otherwise give a
+            // view that names none when the application has a default one, such as layouts/application.gsp
+            if (request.getAttribute(WebUtils.LAYOUT_ATTRIBUTE) == null) {
+                request.setAttribute(WebUtils.LAYOUT_ATTRIBUTE, WebUtils.NONE_LAYOUT)
+            }
+            // The page loads the JavaScript from the Vite dev server, or the built assets of the entry in the manifest
             model.put(
                     INERTIA_ATTRIBUTE_VITE,
                     viteConfig

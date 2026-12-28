@@ -7,6 +7,7 @@ import grails.testing.web.interceptor.InterceptorUnitTest
 import grails.web.Controller
 import org.grails.config.PropertySourcesConfig
 import org.grails.web.util.GrailsApplicationAttributes
+import org.grails.web.util.WebUtils
 
 import static jakarta.servlet.http.HttpServletResponse.SC_CONFLICT
 import static jakarta.servlet.http.HttpServletResponse.SC_FOUND
@@ -99,6 +100,43 @@ class InertiaInterceptorSpec extends Specification implements InterceptorUnitTes
         then: 'the dev server is not used, and the entry resolved from the manifest is passed on'
             !(modelAndView.model[Inertia.INERTIA_ATTRIBUTE_VITE] as ViteConfig).devServerEnabled
             (modelAndView.model[Inertia.INERTIA_ATTRIBUTE_VITE_ENTRY] as ViteEntry).file == 'js/main-test.js'
+    }
+
+    void 'the html page gets no layout'() {
+
+        given: 'the html view is rendered'
+            request.setAttribute(GrailsApplicationAttributes.MODEL_AND_VIEW, new ModelAndView(Inertia.INERTIA_VIEW_HTML, [:]))
+
+        when: 'the interceptor handles the response'
+            interceptor.after()
+
+        then: 'the layout plugins give it none, also when the application has a default layout'
+            request.getAttribute(WebUtils.LAYOUT_ATTRIBUTE) == WebUtils.NONE_LAYOUT
+    }
+
+    void 'a layout that the application chose for the html page is kept'() {
+
+        given: 'the html view is rendered with a layout that the application chose'
+            request.setAttribute(GrailsApplicationAttributes.MODEL_AND_VIEW, new ModelAndView(Inertia.INERTIA_VIEW_HTML, [:]))
+            request.setAttribute(WebUtils.LAYOUT_ATTRIBUTE, 'chosen')
+
+        when: 'the interceptor handles the response'
+            interceptor.after()
+
+        then:
+            request.getAttribute(WebUtils.LAYOUT_ATTRIBUTE) == 'chosen'
+    }
+
+    void 'other views keep the layout that the layout plugins find for them'() {
+
+        given: 'a view that is not the html page'
+            request.setAttribute(GrailsApplicationAttributes.MODEL_AND_VIEW, new ModelAndView('/book/show', [:]))
+
+        when: 'the interceptor handles the response'
+            interceptor.after()
+
+        then:
+            request.getAttribute(WebUtils.LAYOUT_ATTRIBUTE) == null
     }
 
     void 'the configured entry is resolved from the manifest'() {
