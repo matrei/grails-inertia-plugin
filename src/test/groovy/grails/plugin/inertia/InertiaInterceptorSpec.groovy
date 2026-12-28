@@ -191,11 +191,12 @@ class InertiaInterceptorSpec extends Specification implements InterceptorUnitTes
     void 'the http headers are correct for html responses'() {
 
         given: 'a controller'
-            final controller = mockController(TestController)
+            mockController(TestController)
 
         when: 'a request for html is processed'
             withInterceptors(controller: 'test', httpMethod: 'GET') {
-                controller.index()
+                // The html view itself, as rendering it needs the template engine of the JSON views
+                rendered(new ModelAndView(Inertia.INERTIA_VIEW_HTML, [:]))
             }
             interceptor.after()
 
@@ -212,13 +213,67 @@ class InertiaInterceptorSpec extends Specification implements InterceptorUnitTes
             request.addHeader('X-Inertia', true)
             request.addHeader('X-Inertia-Version', assetVersion)
             withInterceptors(controller: 'test', httpMethod: 'GET') {
-                controller.index()
+                rendered(controller.index())
             }
             interceptor.after()
 
         then: 'X-Inertia is one of the Vary header values'
             response.contentType.equalsIgnoreCase('application/json;charset=UTF-8')
             'X-Inertia' in response.getHeaders('Vary')
+    }
+
+    void 'a response that the action renders itself keeps its content type'() {
+
+        given: 'a controller'
+            final controller = mockController(TestController)
+
+        when: 'its action renders JSON'
+            withInterceptors(controller: 'test', action: 'api', httpMethod: 'GET') {
+                controller.api()
+            }
+            interceptor.after()
+
+        then: 'the response is still JSON, and not a page'
+            response.contentType.startsWith('application/json')
+            response.getHeader('X-Inertia') == null
+    }
+
+    void 'an Inertia request gets no X-Inertia header when the action renders no page'() {
+
+        given: 'a controller'
+            final controller = mockController(TestController)
+
+        when: 'an Inertia request reaches an action that renders JSON'
+            request.addHeader('X-Inertia', true)
+            request.addHeader('X-Inertia-Version', assetVersion)
+            withInterceptors(controller: 'test', action: 'api', httpMethod: 'GET') {
+                controller.api()
+            }
+            interceptor.after()
+
+        then: 'the client does not take it for a page'
+            response.contentType.startsWith('application/json')
+            response.getHeader('X-Inertia') == null
+            'X-Inertia' in response.getHeaders('Vary')
+    }
+
+    void 'a location visit gets no X-Inertia header'() {
+
+        given: 'a controller'
+            final controller = mockController(TestController)
+
+        when: 'an Inertia request reaches an action that sends the client to another URL'
+            request.addHeader('X-Inertia', true)
+            request.addHeader('X-Inertia-Version', assetVersion)
+            withInterceptors(controller: 'test', action: 'external', httpMethod: 'GET') {
+                controller.external()
+            }
+            interceptor.after()
+
+        then: 'the response is the conflict with the location'
+            response.status == SC_CONFLICT
+            response.getHeader('X-Inertia-Location') == 'https://example.org'
+            response.getHeader('X-Inertia') == null
     }
 
     def 'an Inertia partial request produces a filtered page response'() {
@@ -231,7 +286,7 @@ class InertiaInterceptorSpec extends Specification implements InterceptorUnitTes
 
         when:
             withInterceptors(controller: 'test', action: 'partial', httpMethod: 'GET') {
-                controller.partial()
+                rendered(controller.partial())
             }
             interceptor.after()
 
@@ -390,10 +445,14 @@ class InertiaInterceptorSpec extends Specification implements InterceptorUnitTes
     private static String getAssetVersion() {
         InertiaInterceptorSpec.getResource('/location/of/the/manifest.json').bytes.md5()
     }
+
+    /** Passes the view of the action on to the interceptor, as Grails does in a request */
+    private void rendered(ModelAndView modelAndView) {
+        request.setAttribute(GrailsApplicationAttributes.MODEL_AND_VIEW, modelAndView)
+    }
 }
 
 @Controller
-@SuppressWarnings('unused')
 class TestController {
 
     def index() {
@@ -421,5 +480,13 @@ class TestController {
 
     def testing() {
         renderInertia('testing')
+    }
+
+    def api() {
+        render(text: '{"hello":"world"}', contentType: 'application/json')
+    }
+
+    def external() {
+        Inertia.location('https://example.org')
     }
 }
