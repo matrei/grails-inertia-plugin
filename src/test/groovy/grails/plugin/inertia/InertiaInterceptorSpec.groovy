@@ -295,6 +295,25 @@ class InertiaInterceptorSpec extends Specification implements InterceptorUnitTes
             'X-Inertia' in response.getHeaders('Vary')
     }
 
+    void 'a page that the action renders and does not return is rendered'() {
+
+        given: 'a controller'
+            final controller = mockController(TestController)
+
+        when: 'its action renders a page with renderInertia, and then returns, as an action can with render'
+            request.addHeader('X-Inertia', true)
+            request.addHeader('X-Inertia-Version', assetVersion)
+            withInterceptors(controller: 'test', action: 'renderAndReturn', httpMethod: 'GET') {
+                controller.renderAndReturn()
+            }
+            interceptor.after()
+
+        then: 'the view of the request is the page, which Grails renders, and the response is a page'
+            (request.getAttribute(GrailsApplicationAttributes.MODEL_AND_VIEW) as ModelAndView).viewName == Inertia.INERTIA_VIEW_JSON
+            response.contentType.startsWith('application/json')
+            response.getHeader('X-Inertia') == 'true'
+    }
+
     void 'a location visit gets no X-Inertia header'() {
 
         given: 'a controller'
@@ -392,8 +411,9 @@ class InertiaInterceptorSpec extends Specification implements InterceptorUnitTes
             request.addHeader('X-Inertia-Version', assetVersion)
             withInterceptors(controller: 'test', httpMethod: 'GET') {
                 controller.index()
+                // Canceled in the action, before the interceptor handles the response
+                request.setAttribute(Inertia.INERTIA_ATTRIBUTE_CANCEL_INERTIA, true)
             }
-            request.setAttribute(Inertia.INERTIA_ATTRIBUTE_CANCEL_INERTIA, true)
             interceptor.after()
 
         then: 'no inertia response headers are set'
@@ -526,5 +546,10 @@ class TestController {
 
     def external() {
         Inertia.location('https://example.org')
+    }
+
+    def renderAndReturn() {
+        renderInertia('rendered', [hello: 'world'])
+        return
     }
 }

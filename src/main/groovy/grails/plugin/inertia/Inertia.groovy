@@ -28,6 +28,7 @@ import grails.util.Holders
 import grails.web.mvc.FlashScope
 
 import grails.plugin.inertia.ssr.ServerSideRenderer
+import org.grails.web.util.GrailsApplicationAttributes
 
 import static jakarta.servlet.http.HttpServletResponse.SC_CONFLICT
 import static org.grails.web.util.WebUtils.retrieveGrailsWebRequest as webRequest
@@ -86,12 +87,16 @@ class Inertia {
         request.setAttribute(INERTIA_ATTRIBUTE_NAME, true)
         Map shared = sharedData
         Map chain = chainModel
-        renderInternal(
+        def modelAndView = renderInternal(
                 component,
                 chain + shared + props,
                 viewData,
                 sharedPropNames(chain, shared)
         )
+        // The view of the request too, as render(view: ...) makes it, so that Grails renders the page also when the
+        // action doesn't return the view, such as with renderInertia(...) and then return
+        request.setAttribute(GrailsApplicationAttributes.MODEL_AND_VIEW, modelAndView)
+        modelAndView
     }
 
 /*
