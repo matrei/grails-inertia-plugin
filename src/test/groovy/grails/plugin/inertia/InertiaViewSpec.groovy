@@ -157,6 +157,8 @@ class InertiaViewSpec extends Specification implements JsonViewTest {
             result.json.scrollProps.posts.nextPage == 2
             result.json.deferredProps.default == ['permissions']
             result.json.rescuedProps == ['analytics']
+            // Once: parsing the JSON keeps only the last of keys that are there twice
+            result.jsonText.count('"rescuedProps"') == 1
             result.json.sharedProps == ['auth']
             result.json.onceProps.settings.prop == 'settings'
     }
