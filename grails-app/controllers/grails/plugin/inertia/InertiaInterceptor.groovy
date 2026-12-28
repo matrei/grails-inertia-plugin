@@ -33,6 +33,7 @@ import static Inertia.INERTIA_HEADER_LOCATION
 import static Inertia.INERTIA_HEADER_REDIRECT
 import static Inertia.INERTIA_HEADER_VERSION
 import static Inertia.INERTIA_VIEW_HTML
+import static Inertia.INERTIA_VIEW_JSON
 import static grails.web.http.HttpHeaders.VARY
 
 /**
@@ -75,7 +76,11 @@ class InertiaInterceptor implements GrailsConfigurationAware {
             return true
         }
 
-        setContentType()
+        // Only a page that Inertia renders gets its content type: the other responses, such as the JSON of an API or a
+        // file, keep their own
+        if (isInertiaView) {
+            setContentType()
+        }
         setHeaders()
 
         if (isInertiaRequest) {
@@ -135,7 +140,8 @@ class InertiaInterceptor implements GrailsConfigurationAware {
     }
 
     private void setHeaders() {
-        if (isInertiaRequest) {
+        // Only a page: the client takes a response with this header for one
+        if (isInertiaRequest && isInertiaView) {
             header(
                     INERTIA_HEADER,
                     'true'
@@ -198,6 +204,10 @@ class InertiaInterceptor implements GrailsConfigurationAware {
 
     boolean getIsInertiaHtmlView() {
         modelAndView?.viewName == INERTIA_VIEW_HTML
+    }
+
+    boolean getIsInertiaView() {
+        modelAndView?.viewName in [INERTIA_VIEW_HTML, INERTIA_VIEW_JSON]
     }
 
     boolean getIsInertiaRequest() {
