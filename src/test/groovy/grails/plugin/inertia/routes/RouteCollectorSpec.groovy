@@ -15,7 +15,7 @@ class RouteCollectorSpec extends Specification implements UrlMappingsUnitTest<Ro
                 images: ['thumbnail'],
                 reports: ['index', 'summary'],
                 people: ['list', 'edit', 'update', 'photo'],
-                adminHome: ['index', 'stats']
+                adminHome: ['index', 'stats', 'activity']
         ], [
                 organizations: [update: 'PATCH', restore: 'PUT', archive: 'POST', export: ['POST', 'GET']],
                 reports: [summary: ['GET', 'POST']],
@@ -107,11 +107,18 @@ class RouteCollectorSpec extends Specification implements UrlMappingsUnitTest<Ro
             route('adminHome', 'stats').template == '/adminHome/stats/{id?}'
     }
 
+    void 'the actions that a mapping takes from the url are in alphabetical order, whatever the order of the actions'() {
+
+        expect: 'after the actions with routes of their own, those of the controller mapping and of the generic mapping in order'
+            controllerRoutes.findAll { it.controller == 'people' }*.action == ['photo', 'edit', 'list', 'update']
+            controllerRoutes.findAll { it.controller == 'adminHome' }*.action == ['index', 'activity', 'stats']
+    }
+
     void 'mappings without a controller action are left out'() {
 
         expect: 'no controller routes for views and response codes'
             controllerRoutes.every { it.controller in ['organizations', 'dashboard', 'images', 'reports', 'book', 'contact', 'people', 'adminHome'] }
-            controllerRoutes.size() == 21
+            controllerRoutes.size() == 22
     }
 
     void 'a named mapping also gives a route under its name'() {

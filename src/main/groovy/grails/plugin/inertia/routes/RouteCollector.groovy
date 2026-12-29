@@ -53,16 +53,22 @@ class RouteCollector {
 
     /**
      * @param holder the URL mappings of the application
-     * @param controllerActions the actions of each controller, by the logical name of the controller
+     * @param controllerActions the actions of each controller, in any order, by the logical name of the controller
      * @param allowedMethods the {@code allowedMethods} of each controller, by the logical name of the controller, with
      *        the method or methods each restricted action allows
      * @param defaultActions the default action of each controller, by the logical name of the controller, for the
      *        mappings that name only their controller
      * @return the routes of the controller actions, ordered by controller and in the order the mappings define them,
-     *         followed by the routes of the named mappings, ordered by name
+     *         with the actions that a mapping takes from the URL in alphabetical order, followed by the routes of the
+     *         named mappings, ordered by name
      */
     List<Route> collect(UrlMappingsHolder holder, Map<String, Collection<String>> controllerActions, Map<String, Map> allowedMethods,
                         Map<String, String> defaultActions = [:]) {
+        // Sorted, as the actions of a controller have no order of their own: in the order given, the routes could change
+        // order each time the controller is compiled
+        final sortedActions = controllerActions.collectEntries { String controller, Collection<String> actions ->
+            [(controller): actions.toSorted()]
+        } as Map<String, Collection<String>>
         final routes = new LinkedHashMap<String, Route>()
         final namedRoutes = new TreeMap<String, Route>()
         final controllerMappings = [] as List<UrlMapping>
@@ -86,10 +92,10 @@ class RouteCollector {
         }
         // After the mappings of single actions, so that an action with a mapping of its own keeps it
         for (mapping in controllerMappings) {
-            controllerRoutes(mapping, controllerActions, allowedMethods, defaultActions).each { routes.putIfAbsent(key(it), it) }
+            controllerRoutes(mapping, sortedActions, allowedMethods, defaultActions).each { routes.putIfAbsent(key(it), it) }
         }
         for (mapping in genericMappings) {
-            controllerActions.each { String controller, Collection<String> actions ->
+            sortedActions.each { String controller, Collection<String> actions ->
                 for (action in actions) {
                     final template = template(mapping, [controller: controller, action: action])
                     final route = new Route(controller, action, template, methods(mapping, controller, action, allowedMethods))
