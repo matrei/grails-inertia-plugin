@@ -1,0 +1,19 @@
+{
+  "name": "@app.name@",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "vite --port 3000",
+    "build": "vite build && vite build --outDir src/main/resources/ssr --ssr src/main/javascript/ssr.js"
+  },
+  "dependencies": {
+    "@inertiajs/vue3": "^3.8.0",
+    "vue": "^3.5.43"
+  },
+  "devDependencies": {
+    "@inertiajs/vite": "^3.8.0",
+    "@vitejs/plugin-vue": "^6.0.9",
+    "vite": "^8.3.1"
+  }
+}
