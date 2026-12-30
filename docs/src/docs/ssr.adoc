@@ -9,24 +9,7 @@ Create the entry point of the bundle:
 .src/main/javascript/ssr.js
 [source,javascript]
 ----
-import { createSSRApp, h } from 'vue'
-import { createInertiaApp } from '@inertiajs/vue3'
-import createServer from '@inertiajs/vue3/server'
-import { renderToString } from '@vue/server-renderer'
-
-createServer(page =>
-    createInertiaApp({
-        page,
-        render: renderToString,
-        pages: './Pages',
-        setup({ App, props, plugin }) {
-            return createSSRApp({
-                render: () => h(App, props)
-            })
-            .use(plugin)
-        }
-    })
-)
+include::{clientFiles}/src/main/javascript/ssr.js[]
 ----
 
 Build it with the `build` script in <<client>>, and enable server-side rendering:

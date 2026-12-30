@@ -6,7 +6,20 @@ plugins {
 
 version = projectVersion
 
+// The files of the quickstart command, as they look in an application that is set up by hand
+final clientFiles = tasks.register('clientFiles', Sync) {
+    from(rootProject.layout.projectDirectory.dir('src/cli/resources/inertia/quickstart')) {
+        include('package.json', 'vite.config.js', 'src/main/javascript/*.js')
+    }
+    into(layout.buildDirectory.dir('client-files'))
+    filteringCharset = 'UTF-8'
+    // Without the styles of the example page. A line is left out when the filter returns null.
+    filter { String line -> line == "import './main.css'" ? null : line.replace('@app.name@', 'myapp') }
+}
+
 tasks.named('asciidoctor', AsciidoctorTask) {
+    // The directory is declared as an input since the files are only read through includes
+    inputs.files(clientFiles).withPropertyName('clientFiles').withPathSensitivity(PathSensitivity.RELATIVE)
     notCompatibleWithConfigurationCache('The Asciidoctor Gradle plugin does not support the configuration cache')
     sourceDir = layout.projectDirectory.dir('src/docs')
     outputDir = layout.buildDirectory.dir('docs')
@@ -25,6 +38,7 @@ tasks.named('asciidoctor', AsciidoctorTask) {
             idseparator: '-',
             version: project.version,
             grailsVersion: grailsVersion,
+            clientFiles: layout.buildDirectory.dir('client-files').get().asFile.path,
             projectUrl: 'https://github.com/matrei/grails-inertia-plugin'
     )
     if (projectVersion.endsWith('-SNAPSHOT')) {

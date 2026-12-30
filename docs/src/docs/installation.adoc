@@ -86,25 +86,7 @@ command>> creates, without the example page and its styles:
 .package.json
 [source,json]
 ----
-{
-  "name": "myapp",
-  "version": "0.1.0",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "serve": "vite --port 3000",
-    "build": "vite build && vite build --outDir src/main/resources/ssr --ssr src/main/javascript/ssr.js"
-  },
-  "dependencies": {
-    "vue": "^3.5.41",
-    "@inertiajs/vue3": "^3.7.0"
-  },
-  "devDependencies": {
-    "@vitejs/plugin-vue": "^6.0.8",
-    "@inertiajs/vite": "^3.7.0",
-    "vite": "^8.2.2"
-  }
-}
+include::{clientFiles}/package.json[]
 ----
 
 `"type": "module"` is needed for Vite to load the `@inertiajs/vite` plugin, which is an ES module.
@@ -114,35 +96,7 @@ The second command of the `build` script builds the bundle for <<ssr>>. Leave it
 .vite.config.js
 [source,javascript]
 ----
-import { fileURLToPath, URL } from 'node:url'
-import { defineConfig } from 'vite'
-import inertia from '@inertiajs/vite'
-import vue from '@vitejs/plugin-vue'
-
-export default defineConfig(({ command }) => ({
-  base: command === 'serve' ? '' : '/static/dist/',
-  publicDir: false,
-  build: {
-    manifest: true,
-    outDir: 'src/main/resources/public/dist',
-    assetsDir: 'js',
-    rollupOptions: {
-      input: 'src/main/javascript/main.js'
-    }
-  },
-  plugins: [vue(), inertia({ ssr: false })],
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src/main/javascript', import.meta.url))
-    }
-  },
-  server: {
-    // Needed for changes to be picked up when running in WSL on Windows
-    watch: {
-      usePolling: true
-    }
-  }
-}))
+include::{clientFiles}/vite.config.js[]
 ----
 
 The `@inertiajs/vite` plugin finds the page components for the `pages` option below. Its own support for server-side
@@ -151,20 +105,7 @@ rendering is turned off, because the Grails plugin runs the bundle itself.
 .src/main/javascript/main.js
 [source,javascript]
 ----
-import { createApp, createSSRApp, h } from 'vue'
-import { createInertiaApp } from '@inertiajs/vue3'
-
-createInertiaApp({
-  pages: './Pages',
-  setup ({el, App, props, plugin}) {
-    const app = el.dataset.serverRendered === 'true'
-      ? createSSRApp({ render: () => h(App, props) })
-      : createApp({ render: () => h(App, props) })
-    app
-      .use(plugin)
-      .mount(el)
-  }
-})
+include::{clientFiles}/src/main/javascript/main.js[]
 ----
 
 Then install the dependencies:

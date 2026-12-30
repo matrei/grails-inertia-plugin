@@ -1,6 +1,5 @@
 import { createApp, createSSRApp, h } from 'vue'
 import { createInertiaApp } from '@inertiajs/vue3'
-
 import './main.css'
 
 createInertiaApp({
