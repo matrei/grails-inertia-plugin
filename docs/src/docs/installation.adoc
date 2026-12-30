@@ -25,6 +25,7 @@ the same way with the React and Svelte adapters of Inertia. Create these files i
   "name": "myapp",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "serve": "vite --port 3000",
     "build": "vite build && vite build --outDir src/main/resources/ssr --ssr src/main/javascript/ssr.js"
@@ -40,6 +41,8 @@ the same way with the React and Svelte adapters of Inertia. Create these files i
   }
 }
 ----
+
+`"type": "module"` is needed for Vite to load the `@inertiajs/vite` plugin, which is an ES module.
 
 The second command of the `build` script builds the bundle for <<ssr>>. Leave it out if you don't use that.
 
