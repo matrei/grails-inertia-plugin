@@ -50,7 +50,8 @@ The `inertiaRoutes` task starts the application to read its URL mappings, and wr
 ./gradlew inertiaRoutes -Pargs="--output=src/main/javascript/generated/routes.js"
 ----
 
-NOTE: With Grails 8.0.0 and the Gradle configuration cache enabled, run it with `--no-configuration-cache`.
+NOTE: With Grails 8.0.0 and the Gradle configuration cache enabled, run it with `--no-configuration-cache`. It is
+fixed in Grails 8.0.1.
 
 The module can also be written each time the application starts, which is useful in development:
 
