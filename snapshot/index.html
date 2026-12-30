@@ -532,7 +532,7 @@ table.CodeRay td.code{padding:0 0 0 .75em}
 <h1>Grails Adapter for Inertia.js - Reference Documentation</h1>
 <div class="details">
 <span id="author" class="author">Mattias Reichel</span><br>
-<span id="revnumber">version 4.1.3-SNAPSHOT</span>
+<span id="revnumber">version 4.2.0-SNAPSHOT</span>
 </div>
 <div id="toc" class="toc2">
 <div id="toctitle">Table of Contents</div>
@@ -547,7 +547,8 @@ table.CodeRay td.code{padding:0 0 0 .75em}
 </li>
 <li><a href="#installation">Installation</a>
 <ul class="sectlevel2">
-<li><a href="#client">Setting Up the Client</a></li>
+<li><a href="#quickstart">Quickstart</a></li>
+<li><a href="#client">Setting Up the Client by Hand</a></li>
 <li><a href="#running">Running in Development</a></li>
 <li><a href="#building">Building for Test and Production</a></li>
 <li><a href="#earlier-versions">Earlier Versions</a></li>
@@ -622,7 +623,7 @@ controllers"</em>. You write controllers and URL mappings as in any Grails appli
 components instead of GSP views, and don&#8217;t need to build a separate API.</p>
 </div>
 <div class="paragraph">
-<p>This is the documentation of version 4.1.3-SNAPSHOT, for Grails 8 and Inertia 3. See
+<p>This is the documentation of version 4.2.0-SNAPSHOT, for Grails 8 and Inertia 3. See
 <a href="gapi/index.html">the API documentation</a> for the classes of the plugin, and the
 <a href="https://inertiajs.com/docs/v3/getting-started/index">documentation of Inertia.js</a> for the client.</p>
 </div>
@@ -691,18 +692,106 @@ welcome as pull requests.</p>
 <div class="listingblock">
 <div class="content">
 <pre class="CodeRay highlight"><code data-lang="groovy">dependencies {
-    implementation 'io.github.matrei:grails-inertia:4.1.3-SNAPSHOT'
+    implementation 'io.github.matrei:grails-inertia:4.2.0-SNAPSHOT'
 }</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Version 4.1.3-SNAPSHOT requires Grails 8 and Java 21. For earlier versions of Grails, see <a href="#earlier-versions">Earlier Versions</a>.</p>
+<p>Version 4.2.0-SNAPSHOT requires Grails 8 and Java 21. For earlier versions of Grails, see <a href="#earlier-versions">Earlier Versions</a>.</p>
+</div>
+<div class="paragraph">
+<p>Then set up the client, with the <a href="#quickstart">quickstart command</a> or <a href="#client">by hand</a>.</p>
 </div>
 <div class="sect2">
-<h3 id="client">Setting Up the Client</h3>
+<h3 id="quickstart">Quickstart</h3>
+<div class="paragraph">
+<p>The <code>inertiaQuickstart</code> task sets up the client with Vue 3 and Vite, and adds an example page:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="CodeRay highlight"><code data-lang="shell">./gradlew inertiaQuickstart
+npm install</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Start the Vite dev server and the application in separate terminals, and open <a href="http://localhost:8080/welcome" class="bare">http://localhost:8080/welcome</a>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="CodeRay highlight"><code data-lang="shell">npm run serve</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="CodeRay highlight"><code data-lang="shell">./gradlew bootRun</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The example page is a list of tasks, which are kept in the session, so it doesn&#8217;t need a database. It shows a form with
+<a href="#forms">validation errors</a>, <a href="#flash">flash messages</a>, <a href="#partial-reloads">partial reloads</a>, a
+<a href="#deferred-props">deferred prop</a> and the <a href="#routes">routes</a> of its controller. The task creates these files:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">File</th>
+<th class="tableblock halign-left valign-top">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>package.json</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The dependencies of the client, and the scripts that run and build it.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>vite.config.js</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The configuration of Vite.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>src/main/javascript/main.js</code>, <code>main.css</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The entry point of the client, and its styles.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>src/main/javascript/ssr.js</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The entry point for <a href="#ssr">Server-Side Rendering</a>, which isn&#8217;t used until you enable that.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>src/main/javascript/routes.js</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The routes of the controllers of the application. Run <code>./gradlew inertiaRoutes</code> to update it when you have changed their
+actions, see <a href="#generating-routes">Generating the Module</a>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>src/main/javascript/Pages/Welcome.vue</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The example page.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>grails-app/controllers/&#8230;&#8203;/WelcomeController.groovy</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The controller of the example page, in the default package of the application.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>It also adds the files that are generated by the build to <code>.gitignore</code>. Files that already exist are left as they are,
+except for <code>routes.js</code>, which is always generated.</p>
+</div>
+<div class="paragraph">
+<p>The task starts the application to read its URL mappings, so the application has to be able to start. The example page
+uses the URL mapping <code>"/$controller/$action?/$id?"</code>, which new Grails applications have.</p>
+</div>
+<div class="paragraph">
+<p>When you don&#8217;t need the example anymore, delete <code>Welcome.vue</code> and <code>WelcomeController.groovy</code>, and the styles in <code>main.css</code>.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="client">Setting Up the Client by Hand</h3>
 <div class="paragraph">
 <p>The client is built with <a href="https://vite.dev/">Vite</a>. The examples in this documentation use Vue 3, but the plugin works in
-the same way with the React and Svelte adapters of Inertia. Create these files in your application:</p>
+the same way with the React and Svelte adapters of Inertia. These are the files that the <a href="#quickstart">quickstart
+command</a> creates, without the example page and its styles:</p>
 </div>
 <div class="listingblock">
 <div class="title">package.json</div>
@@ -717,13 +806,13 @@ the same way with the React and Svelte adapters of Inertia. Create these files i
     <span class="key"><span class="delimiter">&quot;</span><span class="content">build</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">vite build &amp;&amp; vite build --outDir src/main/resources/ssr --ssr src/main/javascript/ssr.js</span><span class="delimiter">&quot;</span></span>
   },
   <span class="key"><span class="delimiter">&quot;</span><span class="content">dependencies</span><span class="delimiter">&quot;</span></span>: {
-    <span class="key"><span class="delimiter">&quot;</span><span class="content">vue</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">^3.5.41</span><span class="delimiter">&quot;</span></span>,
-    <span class="key"><span class="delimiter">&quot;</span><span class="content">@inertiajs/vue3</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">^3.7.0</span><span class="delimiter">&quot;</span></span>
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">@inertiajs/vue3</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">^3.8.0</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">vue</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">^3.5.43</span><span class="delimiter">&quot;</span></span>
   },
   <span class="key"><span class="delimiter">&quot;</span><span class="content">devDependencies</span><span class="delimiter">&quot;</span></span>: {
-    <span class="key"><span class="delimiter">&quot;</span><span class="content">@vitejs/plugin-vue</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">^6.0.8</span><span class="delimiter">&quot;</span></span>,
-    <span class="key"><span class="delimiter">&quot;</span><span class="content">@inertiajs/vite</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">^3.7.0</span><span class="delimiter">&quot;</span></span>,
-    <span class="key"><span class="delimiter">&quot;</span><span class="content">vite</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">^8.2.2</span><span class="delimiter">&quot;</span></span>
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">@inertiajs/vite</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">^3.8.0</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">@vitejs/plugin-vue</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">^6.0.9</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">vite</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">^8.3.1</span><span class="delimiter">&quot;</span></span>
   }
 }</code></pre>
 </div>
@@ -1826,7 +1915,7 @@ createServer(page =&gt;
 </div>
 </div>
 <div class="paragraph">
-<p>Build it with the <code>build</code> script in <a href="#client">Setting Up the Client</a>, and enable server-side rendering:</p>
+<p>Build it with the <code>build</code> script in <a href="#client">Setting Up the Client by Hand</a>, and enable server-side rendering:</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1964,8 +2053,8 @@ the application starts, so a manifest without it fails the startup.</p>
 </div>
 <div id="footer">
 <div id="footer-text">
-Version 4.1.3-SNAPSHOT<br>
-Last updated 2026-12-30 13:23:24 UTC
+Version 4.2.0-SNAPSHOT<br>
+Last updated 2026-12-30 13:32:44 UTC
 </div>
 </div>
 </body>
