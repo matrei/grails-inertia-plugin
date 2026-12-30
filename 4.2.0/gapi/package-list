@@ -1,0 +1,3 @@
+grails.plugin.inertia
+grails.plugin.inertia.routes
+grails.plugin.inertia.ssr
