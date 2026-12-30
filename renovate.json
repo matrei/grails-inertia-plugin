@@ -2,5 +2,23 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "labels": [
+    "type: dependency upgrade"
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": [
+        "*"
+      ],
+      "allowedVersions": "!/SNAPSHOT$/"
+    },
+    {
+      "description": "Update the client of the quickstart command as a whole, since its packages depend on each other",
+      "matchFileNames": [
+        "src/cli/resources/inertia/quickstart/package.json"
+      ],
+      "groupName": "quickstart client"
+    }
   ]
 }
