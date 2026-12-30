@@ -1,0 +1,179 @@
+[[configuration]]
+== Configuration
+
+The plugin is configured with properties under `inertia`, for example in `grails-app/conf/application.yml`. All of them
+are optional:
+
+[cols="2,2,3"]
+|===
+| Property | Default | Description
+
+| `inertia.title`
+| The application name, `info.app.name`
+| The title of the page until a page component sets its own, see <<title>>.
+
+| `inertia.favicon`
+|
+| The URL of the favicon, see <<favicon>>.
+
+| `inertia.manifest.location`
+| `classpath:public/dist/.vite/manifest.json`
+| The location of the Vite manifest. It has to match the `outDir` in `vite.config.js`.
+
+| `inertia.vite.devServer.enabled`
+| `true` in the `development` environment, otherwise `false`
+| Whether the page loads the JavaScript from the Vite dev server instead of the built assets, see <<vite-dev-server>>.
+
+| `inertia.vite.devServer.url`
+| `http://localhost:3000`
+| The URL of the Vite dev server.
+
+| `inertia.vite.entry`
+| `src/main/javascript/main.js`
+| The entry point of the JavaScript application, as in `vite.config.js`.
+
+| `inertia.routes.generate`
+| `false`
+| Whether to write the routes module when the application starts, see <<routes>>.
+
+| `inertia.routes.output`
+| `src/main/javascript/routes.js`
+| The file that the routes are written to.
+
+| `inertia.routes.only`
+|
+| Patterns of the routes to write, see <<selecting-routes>>.
+
+| `inertia.routes.except`
+|
+| Patterns of the routes to leave out.
+
+| `inertia.ssr.enabled`
+| `false`
+| Whether to render the pages on the server, see <<ssr>>.
+
+| `inertia.ssr.url`
+| `http://localhost:13714/render`
+| The URL of the server-side rendering service.
+
+| `inertia.ssr.bundle`
+| `src/main/resources/ssr/ssr.mjs`
+| The path of the server-side rendering bundle.
+
+| `inertia.ssr.connect-timeout`
+| `1000`
+| The maximum time to connect to the server-side rendering service, in milliseconds.
+
+| `inertia.ssr.read-timeout`
+| `5000`
+| The maximum time to wait for a rendered page, in milliseconds.
+|===
+
+[[vite-dev-server]]
+=== Vite Dev Server
+
+To use the dev server in another environment than `development`, for example in `test`, enable it there:
+
+[source,yaml]
+----
+environments:
+    test:
+        inertia:
+            vite:
+                devServer:
+                    enabled: true
+----
+
+[[title]]
+=== Title
+
+The Grails build sets the application name to the name of the project. Set another title with:
+
+[source,yaml]
+----
+inertia:
+    title: My App
+----
+
+It's left out when a page that is rendered on the server has a title of its own.
+
+[[favicon]]
+=== Favicon
+
+Place the icon in `src/main/resources/public`, which Grails serves under `/static`:
+
+[source,yaml]
+----
+inertia:
+    favicon: /static/favicon.svg # src/main/resources/public/favicon.svg
+----
+
+The context path of the application is added to a URL that starts with a single `/`. Other URLs are used as they are.
+
+[[language]]
+=== Language
+
+The `lang` attribute of the page is the locale that Grails resolves for the request, so it follows a language chosen with
+the `?lang=` parameter. By default, Grails uses the language of the browser when none has been chosen. An application in
+a single language should use a fixed locale instead:
+
+[source,yaml]
+----
+grails:
+    i18n:
+        localeResolver: fixed
+        default:
+            locale: en
+----
+
+The attribute is set when the page is loaded. If the language is changed with an Inertia visit, the application has to
+update `document.documentElement.lang` itself.
+
+[[context-path]]
+=== Context Path
+
+When the application has a context path (`server.servlet.context-path`), the plugin adds it to the URLs of the built
+JavaScript and CSS files. Vite also writes its `base` path into the files, so it has to include the context path as
+well:
+
+.vite.config.js
+[source,javascript]
+----
+export default defineConfig(({ command }) => ({
+  base: command === 'serve' ? '' : '/myapp/static/dist/', // With server.servlet.context-path: /myapp
+  // ...
+}))
+----
+
+[[template]]
+=== Custom HTML Template
+
+To change the HTML around the page component, for example to add `meta` elements or fonts, copy
+{projectUrl}/blob/master/grails-app/views/inertia/html.gsp[the template of the plugin] to
+`grails-app/views/inertia/html.gsp` in your application, and change it there. It's a whole document, so it gets no
+layout.
+
+[cols="1,3"]
+|===
+| In the template | Description
+
+| `<inertia:head/>`
+| Renders the title, and the head elements of a page that is rendered on the server.
+
+| `<inertia:app/>`
+| Renders the element of the application and the data of the page. The attributes `id` (default `app`) and `tagName`
+(default `div`) change the element, except when the page is rendered on the server.
+
+| `inertiaVite`
+| How the JavaScript is loaded, as a link:{api}/ViteConfig.html[ViteConfig].
+
+| `inertiaViteEntry`
+| The built files to load, as a link:{api}/ViteEntry.html[ViteEntry]. Not set when the dev server is used.
+|===
+
+The third argument of `renderInertia` is a model for the template, which isn't sent to the page component:
+
+[source,groovy]
+----
+renderInertia('Books/Show', [book: book], [description: book.summary])
+----

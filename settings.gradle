@@ -1,5 +1,8 @@
 rootProject.name = 'grails-inertia'
 
+include('docs')
+project(':docs').name = 'grails-inertia-docs'
+
 dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories {

@@ -1,5 +1,6 @@
 plugins {
     id 'build.config.grails-plugin'
+    id 'build.config.docs'
     id 'org.apache.grails.gradle.grails-plugin-cli'
 }
 

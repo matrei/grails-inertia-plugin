@@ -1,0 +1,45 @@
+[[introduction]]
+== Introduction
+
+This Grails plugin is a server-side adapter for https://inertiajs.com/[Inertia.js]. Inertia.js lets you, in its own
+words, _"quickly build modern single-page React, Vue and Svelte apps using classic server-side routing and
+controllers"_. You write controllers and URL mappings as in any Grails application, but render JavaScript page
+components instead of GSP views, and don't need to build a separate API.
+
+This is the documentation of version {version}, for Grails 8 and Inertia 3. See
+link:gapi/index.html[the API documentation] for the classes of the plugin, and the
+{inertiaDocs}/getting-started/index[documentation of Inertia.js] for the client.
+
+ifdef::snapshot[]
+NOTE: This version is in development and isn't released yet. See
+{projectUrl}/releases[the releases] for the latest version to use in your application.
+endif::[]
+
+[[how-it-works]]
+=== How It Works
+
+. The first request of a browser gets an HTML page, which loads the JavaScript application and contains the name of the
+page component and its props as JSON. The Inertia client renders the component.
+. When the user follows an Inertia link or submits an Inertia form, the client sends the request with the `X-Inertia`
+header. The same controller action now responds with only the JSON of the next page, and the client swaps the component
+without a page load.
+. An interceptor of the plugin (`InertiaInterceptor`) sets the headers of the protocol, makes redirects work for all
+request methods, and makes the client reload the page when the built assets have changed.
+
+[[demo]]
+=== Demo Application
+
+https://github.com/matrei/pingcrm-grails[Ping CRM] is an application that uses the plugin. It's a port to Grails of the
+https://github.com/inertiajs/pingcrm[original Ping CRM], which is written in Laravel. There is a
+https://pingcrm.matrei.dev[live demo].
+
+[[source-code]]
+=== Source Code and Issues
+
+The source code is on GitHub at {projectUrl}, where you can also {projectUrl}/issues[report issues]. Contributions are
+welcome as pull requests.
+
+[[license]]
+=== License
+
+The plugin is licensed under the Apache License, Version 2.0.

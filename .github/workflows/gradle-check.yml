@@ -33,3 +33,30 @@ jobs:
           build-scan-terms-of-use-agree: yes
       - name: "🏃‍♂️ Run Tests"
         run: ./gradlew check --continue
+      - name: "📜 Generate Documentation"
+        run: ./gradlew docs
+  publish_docs:
+    name: "Publish Snapshot Documentation"
+    needs: check
+    if: ${{ github.repository == 'matrei/grails-inertia-plugin' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write # to publish the documentation to the gh-pages branch
+    steps:
+      - name: "📥 Checkout repository"
+        uses: actions/checkout@v7
+      - name: "☕️ Set up JDK"
+        uses: actions/setup-java@v6
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+      - name: "🐘 Set up Gradle"
+        uses: gradle/actions/setup-gradle@v6
+      - name: "📜 Generate Documentation"
+        run: ./gradlew docs
+      - name: "🚀 Publish Documentation to GitHub Pages"
+        uses: apache/grails-github-actions/deploy-github-pages@asf
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GRADLE_PUBLISH_RELEASE: 'false'
+          SOURCE_FOLDER: build/site
