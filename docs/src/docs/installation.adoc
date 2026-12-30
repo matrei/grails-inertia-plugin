@@ -25,6 +25,9 @@ The `inertiaQuickstart` task sets up the client with Vue 3 and Vite, and adds an
 npm install
 ----
 
+NOTE: With Grails 8.0.0 and the Gradle configuration cache enabled, run the task with `--no-configuration-cache`. It is
+fixed in Grails 8.0.1.
+
 Start the Vite dev server and the application in separate terminals, and open http://localhost:8080/welcome:
 
 [source,shell]

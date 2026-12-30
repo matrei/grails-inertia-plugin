@@ -29,10 +29,17 @@ Using Inertia.js allows using your favorite MVC server-side framework (Grails ob
 
 Add the plugin to the dependencies in `build.gradle`:
 ```groovy
-implementation 'io.github.matrei:grails-inertia:4.1.2'
+implementation 'io.github.matrei:grails-inertia:4.2.0'
 ```
 
-Then set up the client with Vite, as described in the documentation.
+Then set up the client with Vue 3 and Vite, and an example page:
+```shell
+./gradlew inertiaQuickstart
+npm install
+```
+
+See [Quickstart](https://matrei.github.io/grails-inertia-plugin/latest/#quickstart) in the documentation for how to run it, or
+[set up the client by hand](https://matrei.github.io/grails-inertia-plugin/latest/#client).
 
 > [!NOTE]
 > For Grails 8/Java 21 - use the latest version of the plugin.\
