@@ -128,7 +128,7 @@ class InertiaPropResolver {
         }
 
         addMetadata(prop, path, merge, prepend, deepMerge, matchOn, scroll,
-                isResetProp(path, context))
+                context)
         if (isOnceProp(prop)) {
             addOnce(once, onceKey, path, prop.expiresAt)
         }
@@ -226,6 +226,10 @@ class InertiaPropResolver {
         context.reset.contains(path)
     }
 
+    private static boolean isPrependIntent(InertiaRequestContext context) {
+        'prepend'.equalsIgnoreCase(context.infiniteScrollMergeIntent)
+    }
+
     private static boolean isOnceProp(InertiaProp prop) {
         prop.type == InertiaProp.Type.ONCE
     }
@@ -275,9 +279,9 @@ class InertiaPropResolver {
             List<String> deepMerge,
             List<String> matchOn,
             Map scroll,
-            boolean reset
+            InertiaRequestContext context
     ) {
-        if (reset) {
+        if (isResetProp(propName, context)) {
             if (prop.type == InertiaProp.Type.SCROLL) {
                 scroll[propName] = withResetFlag(prop.scroll.scrollProps as Map)
             }
@@ -297,7 +301,8 @@ class InertiaPropResolver {
                 addMatchPath(prop.scroll.matchOn as String, propName, matchOn)
                 break
             case InertiaProp.Type.SCROLL:
-                merge << prop.key
+                // The client loads the previous pages too, which belong before the items it already has
+                (isPrependIntent(context) ? prepend : merge) << prop.key
                 if (prop.scroll.matchOn) {
                     def matchPath = prop.key + '.' + prop.scroll.matchOn
                     matchOn << matchPath

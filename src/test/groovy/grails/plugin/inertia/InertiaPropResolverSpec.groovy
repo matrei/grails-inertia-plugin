@@ -211,6 +211,38 @@ class InertiaPropResolverSpec extends Specification {
             result.scrollProps == [posts: [pageName: 'page', currentPage: 1, nextPage: 2]]
     }
 
+    def 'scroll props are merged where the client asks for with the merge intent #intent'() {
+        given:
+            final context = new InertiaRequestContext(
+                    partialComponent: 'Posts/Index',
+                    partialData: ['posts'],
+                    infiniteScrollMergeIntent: intent
+            )
+
+        when:
+            final result = InertiaPropResolver.resolve(
+                    'Posts/Index',
+                    [posts: InertiaProp.scroll(
+                            [data: ['first']],
+                            'posts.data',
+                            [pageName: 'page', currentPage: 2, previousPage: 1, nextPage: 3],
+                            'id'
+                    )],
+                    context
+            )
+
+        then:
+            result.mergeProps == mergeProps
+            result.prependProps == prependProps
+            result.matchPropsOn == ['posts.data.id']
+
+        where:
+            intent    || mergeProps     | prependProps
+            null      || ['posts.data'] | []
+            'append'  || ['posts.data'] | []
+            'prepend' || []             | ['posts.data']
+    }
+
     def 'rescued deferred props are omitted and announced'() {
         given:
             final context = new InertiaRequestContext(
