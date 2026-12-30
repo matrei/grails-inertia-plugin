@@ -29,7 +29,7 @@ Using Inertia.js allows using your favorite MVC server-side framework (Grails ob
 
 Add the plugin to the dependencies in `build.gradle`:
 ```groovy
-implementation 'io.github.matrei:grails-inertia:4.1.1'
+implementation 'io.github.matrei:grails-inertia:4.1.2'
 ```
 
 Then set up the client with Vite, as described in the documentation.
