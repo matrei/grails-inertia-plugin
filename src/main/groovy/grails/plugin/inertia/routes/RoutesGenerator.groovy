@@ -90,6 +90,16 @@ class RoutesGenerator implements ApplicationListener<ApplicationReadyEvent> {
      * @return whether the module was written, which it is not when it is already up to date
      */
     boolean generate(Path output) {
+        generate(output, [:])
+    }
+
+    /**
+     * @param output the file to write the module to
+     * @param newControllers the {@code allowedMethods} of all the actions of controllers that aren't part of the running
+     *        application yet, by the logical name of the controller, such as those of a command that creates a controller
+     * @return whether the module was written, which it is not when it is already up to date
+     */
+    boolean generate(Path output, Map<String, Map<String, String>> newControllers) {
         final controllers = grailsApplication.getArtefacts('Controller').toList().collect { it as GrailsControllerClass }
         final controllerActions = controllers.collectEntries {
             [(it.logicalPropertyName): it.actions]
@@ -100,6 +110,11 @@ class RoutesGenerator implements ApplicationListener<ApplicationReadyEvent> {
         final defaultActions = controllers.collectEntries {
             [(it.logicalPropertyName): it.defaultAction]
         } as Map<String, String>
+        newControllers.each { String controller, Map<String, String> actions ->
+            if (controllerActions.putIfAbsent(controller, actions.keySet()) == null) {
+                allowedMethods[controller] = actions
+            }
+        }
         final routes = routeFilter(environment).filter(new RouteCollector().collect(urlMappingsHolder, controllerActions, allowedMethods, defaultActions))
         final source = new RoutesModuleWriter().write(routes, environment.getProperty('server.servlet.context-path', ''))
         if (Files.exists(output) && Files.readString(output, StandardCharsets.UTF_8) == source) {
