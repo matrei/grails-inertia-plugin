@@ -35,6 +35,25 @@ jobs:
         run: ./gradlew check --continue
       - name: "📜 Generate Documentation"
         run: ./gradlew docs
+  quickstart:
+    name: "Test Quickstart Command"
+    runs-on: ubuntu-26.04
+    steps:
+      - name: "📥 Checkout repository"
+        uses: actions/checkout@v7
+      - name: "☕️ Set up JDK"
+        uses: actions/setup-java@v6
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+      - name: "🟢 Set up Node.js"
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: "🐘 Set up Gradle"
+        uses: gradle/actions/setup-gradle@v6
+      - name: "🏃‍♂️ Set up, build and run an application"
+        run: quickstart-test/run.sh
   publish_docs:
     name: "Publish Snapshot Documentation"
     needs: check

@@ -1,0 +1,8 @@
+info:
+    app:
+        name: '@info.app.name@'
+        version: '@info.app.version@'
+        grailsVersion: '@info.app.grailsVersion@'
+grails:
+    codegen:
+        defaultPackage: example
