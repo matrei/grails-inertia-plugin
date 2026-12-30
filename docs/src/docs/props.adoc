@@ -191,10 +191,11 @@ def index(Integer page) {
 
 [source,html]
 ----
-<InfiniteScroll data="posts" only-next>
+<InfiniteScroll data="posts">
   <article v-for="post in posts.data" :key="post.id">{{ post.title }}</article>
 </InfiniteScroll>
 ----
 
-NOTE: The client always adds the loaded items to the end of the list, also those of a previous page. Use `only-next`, so
-that it only loads the pages after the first one it showed.
+The component loads the next page when the user scrolls to the end of the list, and the previous page when the user
+scrolls to its start, for example after opening the URL of a later page. The plugin tells the client to add the items at
+the matching end of the list. To only load the pages in one direction, use `only-next` or `only-previous`.
