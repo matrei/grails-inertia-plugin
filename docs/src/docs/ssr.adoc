@@ -48,12 +48,12 @@ inertia:
 === Production
 
 Node.js reads the bundle from the file system, not from the jar or war of the application. `inertia.ssr.bundle` is
-relative to the directory in which the application is started, so put the bundle on the server and set its path, for
-example with an environment variable:
+relative to the directory in which the application is started, so put the contents of `src/main/resources/ssr` on
+the server and set the path of the bundle, for example with an environment variable:
 
 [source,shell]
 ----
-INERTIA_SSR_ENABLED=true INERTIA_SSR_BUNDLE=/app/ssr/ssr.mjs java -jar myapp.jar
+INERTIA_SSR_ENABLED=true INERTIA_SSR_BUNDLE=/app/ssr/ssr.js java -jar myapp.jar
 ----
 
 The bundle imports its dependencies from `node_modules`, unless you tell Vite to include them:
@@ -69,8 +69,17 @@ export default defineConfig(({ command }) => ({
 }))
 ----
 
-The bundle is named `ssr.js` instead of `ssr.mjs` if `package.json` contains `"type": "module"`. Node.js then also needs
-a `package.json` with that setting next to the bundle.
+The bundle is an ES module, as `package.json` says with `"type": "module"`. Put a `package.json` that says so next to the
+bundle on the server as well:
+
+./app/ssr/package.json
+[source,json]
+----
+{ "type": "module" }
+----
+
+NOTE: If you set up Vite with a `vite.config.mjs` instead, and without `"type": "module"`, the bundle is named `ssr.mjs`
+and needs no `package.json` on the server. The plugin finds both names in `src/main/resources/ssr`.
 
 [[ssr-failures]]
 === Failures

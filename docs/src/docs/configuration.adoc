@@ -58,7 +58,8 @@ are optional:
 
 | `inertia.ssr.bundle`
 | `src/main/resources/ssr/ssr.mjs`
-| The path of the server-side rendering bundle.
+| The path of the server-side rendering bundle. If it doesn't exist, the plugin looks for `ssr.mjs` and `ssr.js` in
+`src/main/resources/ssr`.
 
 | `inertia.ssr.connect-timeout`
 | `1000`
