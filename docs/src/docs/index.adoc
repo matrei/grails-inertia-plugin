@@ -1,0 +1,21 @@
+= Grails Adapter for Inertia.js - Reference Documentation
+Mattias Reichel
+:revnumber: {version}
+:api: gapi/grails/plugin/inertia
+:inertiaDocs: https://inertiajs.com/docs/v3
+
+include::introduction.adoc[]
+
+include::installation.adoc[]
+
+include::usage.adoc[]
+
+include::props.adoc[]
+
+include::routes.adoc[]
+
+include::configuration.adoc[]
+
+include::ssr.adoc[]
+
+include::upgrading.adoc[]

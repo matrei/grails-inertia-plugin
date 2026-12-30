@@ -1,0 +1,200 @@
+[[props]]
+== Props
+
+Props, short for properties, are the data that a page component gets from the controller. They are to a page component
+what the model is to a GSP view: a map, in which each key is the name of a prop.
+
+[source,groovy]
+----
+renderInertia('Books/Show', [title: 'Grails in Action', pages: 576])
+----
+
+The component declares the props it takes, and uses them like variables in its template:
+
+.src/main/javascript/Pages/Books/Show.vue
+[source,html]
+----
+<script setup>
+defineProps({ title: String, pages: Number })
+</script>
+<template>
+  <h1>{{ title }}</h1>
+  <p>{{ pages }} pages</p>
+</template>
+----
+
+The term comes from the client-side frameworks, where a component also gets props from the component that uses it. Unlike
+the model of a GSP view, which stays on the server, the props are sent to the browser as JSON. Their values therefore have
+to be data that can be written as JSON, such as strings, numbers, lists and maps, and the user can read all of them. Props
+only go from the server to the page: to change the data, the page sends a new request, for example with a
+<<forms,form>>, and gets new props in the response.
+
+[[prop-types]]
+=== When Props Are Evaluated and Sent
+
+By default, the props of a page are evaluated and sent with every request that renders it. The methods of
+link:{api}/Inertia.html[Inertia] below change when a prop is evaluated and sent, and how the client combines it with the
+data it already has. They can also be used for shared data and for the values of nested maps.
+
+[source,groovy]
+----
+import grails.plugin.inertia.Inertia
+
+class UserController {
+
+    UserService userService
+
+    def index() {
+        renderInertia('Users/Index', [
+                users: { userService.list() },
+                permissions: Inertia.defer { userService.permissions() },
+                countries: Inertia.once { userService.countries() }
+        ])
+    }
+}
+----
+
+[cols="1,1,1,2"]
+|===
+| Prop | First visit | Partial reload | Use it for
+
+| `value`
+| Sent
+| When selected
+| Data that is already at hand. It's evaluated even when it isn't sent.
+
+| `{ value }`
+| Sent
+| When selected
+| Data that is expensive to load. The closure is only called when the prop is sent.
+
+| `Inertia.always(value)`
+| Sent
+| Always
+| Data that has to be up to date after every request.
+
+| `Inertia.optional { value }`
+| Not sent
+| When selected
+| Data that the page only needs after an action of the user.
+
+| `Inertia.defer { value }`
+| Not sent
+| When selected
+| Data that the client loads right after it has rendered the page.
+
+| `Inertia.once { value }`
+| Sent
+| When selected
+| Data that the client remembers between pages.
+|===
+
+All of them take a value or a closure. Use a closure, so that the data is only loaded when it's sent.
+
+[[partial-reloads]]
+=== Partial Reloads
+
+The client can reload some of the props of the current page with the options `only` and `except`. Names with dots select
+values in nested maps:
+
+[source,javascript]
+----
+import { router } from '@inertiajs/vue3'
+
+router.reload({ only: ['users', 'auth.notifications'] })
+router.reload({ except: ['permissions'] })
+----
+
+[[deferred-props]]
+=== Deferred Props
+
+The client requests the deferred props when it has rendered the page. Props in the same group are requested together,
+and different groups in parallel:
+
+[source,groovy]
+----
+renderInertia('Dashboard/Index', [
+        permissions: Inertia.defer { loadPermissions() },
+        sales: Inertia.defer({ loadSales() }, 'reports'),
+        visits: Inertia.defer({ loadVisits() }, 'reports', true)
+])
+----
+
+With `true` as the third argument, the prop is _rescued_: if its closure throws an exception, the page is sent without the
+prop, and the client is told that it failed. Otherwise the exception fails the request.
+
+On the page, show the data with the {inertiaDocs}/data-props/deferred-props[`Deferred` component].
+
+[[once-props]]
+=== Once Props
+
+The client remembers a once prop, and the server doesn't evaluate it again when the user visits another page that has it.
+Give it a key to use it under different names or to load it again when something changes, and a time when it expires, in
+milliseconds since the epoch:
+
+[source,groovy]
+----
+messages: Inertia.once({ loadMessages(locale) }, "messages-$locale"),
+rates: Inertia.once({ loadRates() }, 'rates', System.currentTimeMillis() + 60_000)
+----
+
+[[merge-props]]
+=== Merge Props
+
+In a partial reload, the new value of a prop replaces the old one. With these methods, the client merges them instead:
+
+[cols="1,2"]
+|===
+| Method | Description
+
+| `Inertia.merge(value)`
+| Adds the new items to the end of the list.
+
+| `Inertia.prepend(value)`
+| Adds the new items to the start of the list.
+
+| `Inertia.deepMerge(value)`
+| Merges nested objects and lists.
+|===
+
+With the name of a property as the second argument, an item that has the same value of the property as an existing item
+replaces it, instead of being added:
+
+[source,groovy]
+----
+messages: Inertia.merge({ latestMessages() }, 'id')
+----
+
+The client replaces the value anyway if it lists the prop in the `reset` option of the reload.
+
+[[infinite-scroll]]
+=== Infinite Scroll
+
+`Inertia.scroll` provides the data of the {inertiaDocs}/data-props/infinite-scroll[`InfiniteScroll` component]. It takes
+the value, the path of the list in the page, which page it is, and optionally the property that identifies an item:
+
+[source,groovy]
+----
+def index(Integer page) {
+    final current = page ?: 1
+    final posts = postService.list(max: 20, offset: (current - 1) * 20)
+    renderInertia('Posts/Index', [
+            posts: Inertia.scroll([data: posts], 'posts.data', [
+                    pageName: 'page',
+                    currentPage: current,
+                    previousPage: current > 1 ? current - 1 : null,
+                    nextPage: posts.size() == 20 ? current + 1 : null
+            ], 'id')
+    ])
+}
+----
+
+[source,html]
+----
+<InfiniteScroll data="posts" only-next>
+  <article v-for="post in posts.data" :key="post.id">{{ post.title }}</article>
+</InfiniteScroll>
+----
+
+NOTE: The client always adds the loaded items to the end of the list, also those of a previous page. Use `only-next`, so
+that it only loads the pages after the first one it showed.

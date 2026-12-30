@@ -40,6 +40,12 @@ dependencies {
 
 gradlePlugin {
     plugins {
+        register('docs') {
+            id = 'build.config.docs'
+            implementationClass = 'build.config.Docs'
+            displayName = 'Documentation Build Configuration'
+            description = 'Generates the reference and API documentation'
+        }
         register('grailsPlugin') {
             id = 'build.config.grails-plugin'
             implementationClass = 'build.config.GrailsPlugin'

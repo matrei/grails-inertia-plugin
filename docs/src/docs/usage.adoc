@@ -1,0 +1,193 @@
+[[usage]]
+== Usage
+
+[[rendering]]
+=== Rendering a Page
+
+The plugin adds the methods of link:{api}/InertiaTrait.html[InertiaTrait] to controllers and interceptors. Call
+`renderInertia` with the name of a page component and its <<props,props>>, the data that the component shows:
+
+.grails-app/controllers/myapp/BookController.groovy
+[source,groovy]
+----
+package myapp
+
+class BookController {
+
+    def index() {
+        final books = ['Grails in Action', 'Programming Grails', 'The Definitive Guide to Grails 2']
+        renderInertia('Books/Index', [books: books])
+    }
+}
+----
+
+.src/main/javascript/Pages/Books/Index.vue
+[source,html]
+----
+<script setup>
+defineProps({ books: Array })
+</script>
+<template>
+  <ul>
+    <li v-for="book in books">{{ book }}</li>
+  </ul>
+</template>
+----
+
+The name of the page component is its path below `src/main/javascript/Pages`, without the extension. It must match the
+file name exactly, including upper and lower case, also on file systems that ignore case. A page that doesn't exist
+fails in the client with `Page not found: Books/Index`.
+
+The props are sent to the browser as JSON, where the user can read them. Send only the properties that the page needs,
+rather than whole domain objects.
+
+Outside controllers and interceptors, use the static methods of link:{api}/Inertia.html[Inertia], such as
+`Inertia.render('Books/Index', [books: books])`.
+
+[[forms]]
+=== Forms and Validation Errors
+
+Inertia submits forms as JSON, which Grails binds like other request data. Redirect after a successful submit, and send
+the validation errors in a prop named `errors`, where the form helpers of Inertia expect them:
+
+[source,groovy]
+----
+class BookController {
+
+    static allowedMethods = [update: 'PUT']
+
+    BookService bookService
+
+    def edit(Long id) {
+        final book = bookService.get(id)
+        renderInertia('Books/Edit', [book: [id: book.id, title: book.title]])
+    }
+
+    def update(Long id) {
+        final book = bookService.get(id)
+        bindData(book, request.JSON)
+        if (!book.validate()) {
+            final errors = book.errors.fieldErrors.collectEntries { [(it.field): message(error: it)] }
+            chain(action: 'edit', id: id, model: [errors: errors])
+            return
+        }
+        bookService.save(book)
+        flash.success = 'The book is saved'
+        redirect(action: 'index')
+    }
+}
+----
+
+`renderInertia` adds the model of a `chain` to the props of the page. A page without errors gets an empty `errors` prop.
+
+The browser would repeat a `PUT`, `PATCH` or `DELETE` request after a redirect with status 302. The plugin changes the
+status of these redirects to 303, so that the browser follows them with a `GET` request.
+
+TIP: With the CSRF protection of Spring Security, use a `CookieCsrfTokenRepository` whose cookie JavaScript can read.
+Inertia sends the value of the `XSRF-TOKEN` cookie back in the `X-XSRF-TOKEN` header. See
+https://github.com/matrei/pingcrm-grails[Ping CRM] for an example.
+
+[[flash]]
+=== Flash Messages
+
+The contents of the `flash` scope are sent with each page as its flash data, outside the props:
+
+[source,html]
+----
+<script setup>
+import { usePage } from '@inertiajs/vue3'
+
+const page = usePage()
+</script>
+<template>
+  <p v-if="page.flash.success">{{ page.flash.success }}</p>
+</template>
+----
+
+[[shared-data]]
+=== Shared Data
+
+Data that most pages need, such as the current user, can be shared from an interceptor instead of being passed in every
+action:
+
+[source,groovy]
+----
+class SharedDataInterceptor {
+
+    UserService userService
+
+    SharedDataInterceptor() {
+        matchAll()
+    }
+
+    boolean before() {
+        inertiaSharedData = inertiaSharedData + [
+                user: { userService.currentUserData() }
+        ]
+        true
+    }
+}
+----
+
+Setting `inertiaSharedData` replaces the data that was shared earlier in the request, so add to it as above. If a prop
+is in several places, the props given to `renderInertia` win over the shared data, and the shared data wins over the
+model of a `chain`.
+
+[[external-redirects]]
+=== External Redirects
+
+An Inertia request can't follow a redirect to another website, or to a page of your application that isn't an Inertia
+page. Use `locationInertia`, which makes the client visit the URL with a page load:
+
+[source,groovy]
+----
+def pay() {
+    locationInertia('https://payment.example.com/checkout')
+}
+----
+
+[[page-controls]]
+=== History and URL Fragments
+
+These methods control how the client handles the page that the current request returns:
+
+[cols="1,1,2"]
+|===
+| In a controller | Elsewhere | Description
+
+| `encryptInertiaHistory()`
+| `Inertia.encryptHistory()`
+| Encrypts the page in the history of the browser, for pages with sensitive data.
+
+| `clearInertiaHistory()`
+| `Inertia.clearHistory()`
+| Makes the encrypted pages in the history unreadable, for example after logging out.
+
+| `preserveInertiaFragment()`
+| `Inertia.preserveFragment()`
+| Keeps the fragment (`#...`) of the current URL across a redirect.
+|===
+
+[source,groovy]
+----
+def settings() {
+    encryptInertiaHistory()
+    renderInertia('Account/Settings', [account: currentAccount()])
+}
+----
+
+A redirect to a URL with a fragment works without calling any of them.
+
+[[other-responses]]
+=== Other Responses
+
+Actions that don't call `renderInertia` work as usual, so an application can have GSP pages and JSON endpoints next to its
+Inertia pages. To also keep the plugin from handling the response of a request, for example to show the standard error
+page of Grails in development, call `cancelInertia()`.
+
+[[asset-version]]
+=== Asset Versions
+
+The version of the assets is a hash of the Vite manifest. When a client with an earlier version makes an Inertia `GET`
+request, the plugin responds with status 409, and the client loads the page again with the new assets. The flash
+messages are kept for that request. New assets take effect when the application is restarted.

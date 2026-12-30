@@ -1,0 +1,46 @@
+import org.asciidoctor.gradle.jvm.AsciidoctorTask
+
+plugins {
+    id('org.asciidoctor.jvm.convert').version('4.0.5')
+}
+
+version = projectVersion
+
+tasks.named('asciidoctor', AsciidoctorTask) {
+    notCompatibleWithConfigurationCache('The Asciidoctor Gradle plugin does not support the configuration cache')
+    sourceDir = layout.projectDirectory.dir('src/docs')
+    outputDir = layout.buildDirectory.dir('docs')
+    sources {
+        include('index.adoc')
+    }
+    baseDirFollowsSourceDir()
+    options(doctype: 'book')
+    attributes(
+            'source-highlighter': 'coderay',
+            toc: 'left',
+            toclevels: '2',
+            'toc-title': 'Table of Contents',
+            icons: 'font',
+            idprefix: '',
+            idseparator: '-',
+            version: project.version,
+            grailsVersion: grailsVersion,
+            projectUrl: 'https://github.com/matrei/grails-inertia-plugin'
+    )
+    if (projectVersion.endsWith('-SNAPSHOT')) {
+        attributes(snapshot: '')
+    }
+    jvm {
+        jvmArgs(
+                '--add-opens', 'java.base/java.io=ALL-UNNAMED',
+                '--add-opens', 'java.base/sun.nio.ch=ALL-UNNAMED'
+        )
+    }
+}
+
+asciidoctorj {
+    // Fail on missing includes and broken references, which are only reported in verbose mode,
+    // instead of silently leaving them out
+    options(verbose: 'true')
+    fatalWarnings(missingIncludes(), ~/invalid reference/)
+}

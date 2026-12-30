@@ -1,0 +1,200 @@
+[[installation]]
+== Installation
+
+Add the plugin to the dependencies of your application in `build.gradle`:
+
+[source,groovy,subs="attributes"]
+----
+dependencies {
+    implementation 'io.github.matrei:grails-inertia:{version}'
+}
+----
+
+Version {version} requires Grails 8 and Java 21. For earlier versions of Grails, see <<earlier-versions>>.
+
+[[client]]
+=== Setting Up the Client
+
+The client is built with https://vite.dev/[Vite]. The examples in this documentation use Vue 3, but the plugin works in
+the same way with the React and Svelte adapters of Inertia. Create these files in your application:
+
+.package.json
+[source,json]
+----
+{
+  "name": "myapp",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "serve": "vite --port 3000",
+    "build": "vite build && vite build --outDir src/main/resources/ssr --ssr src/main/javascript/ssr.js"
+  },
+  "dependencies": {
+    "vue": "^3.5.41",
+    "@inertiajs/vue3": "^3.7.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.8",
+    "@inertiajs/vite": "^3.7.0",
+    "vite": "^8.2.2"
+  }
+}
+----
+
+The second command of the `build` script builds the bundle for <<ssr>>. Leave it out if you don't use that.
+
+.vite.config.js
+[source,javascript]
+----
+import { fileURLToPath, URL } from 'node:url'
+import { defineConfig } from 'vite'
+import inertia from '@inertiajs/vite'
+import vue from '@vitejs/plugin-vue'
+
+export default defineConfig(({ command }) => ({
+  base: command === 'serve' ? '' : '/static/dist/',
+  publicDir: false,
+  build: {
+    manifest: true,
+    outDir: 'src/main/resources/public/dist',
+    assetsDir: 'js',
+    rollupOptions: {
+      input: 'src/main/javascript/main.js'
+    }
+  },
+  plugins: [vue(), inertia({ ssr: false })],
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src/main/javascript', import.meta.url))
+    }
+  },
+  server: {
+    // Needed for changes to be picked up when running in WSL on Windows
+    watch: {
+      usePolling: true
+    }
+  }
+}))
+----
+
+The `@inertiajs/vite` plugin finds the page components for the `pages` option below. Its own support for server-side
+rendering is turned off, because the Grails plugin runs the bundle itself.
+
+.src/main/javascript/main.js
+[source,javascript]
+----
+import { createApp, createSSRApp, h } from 'vue'
+import { createInertiaApp } from '@inertiajs/vue3'
+
+createInertiaApp({
+  pages: './Pages',
+  setup ({el, App, props, plugin}) {
+    const app = el.dataset.serverRendered === 'true'
+      ? createSSRApp({ render: () => h(App, props) })
+      : createApp({ render: () => h(App, props) })
+    app
+      .use(plugin)
+      .mount(el)
+  }
+})
+----
+
+Then install the dependencies:
+
+[source,shell]
+----
+npm install
+----
+
+It's a good idea to leave the generated files out of version control:
+
+..gitignore
+[source]
+----
+node_modules
+src/main/resources/public/dist
+src/main/resources/ssr
+----
+
+[[running]]
+=== Running in Development
+
+In the `development` environment, the page loads the JavaScript from the Vite dev server, with
+https://vite.dev/guide/features.html#hot-module-replacement[hot module replacement]. Start the dev server and the
+application in separate terminals:
+
+[source,shell]
+----
+npm run serve
+----
+
+[source,shell]
+----
+./gradlew bootRun
+----
+
+See <<vite-dev-server>> for how to change its URL.
+
+[[building]]
+=== Building for Test and Production
+
+In all other environments, including `test`, the page loads the assets that Vite built. Build them before you run the
+integration tests or package the application:
+
+[source,shell]
+----
+npm run build
+./gradlew integrationTest
+./gradlew bootJar
+----
+
+The plugin finds the built files in the Vite manifest, `classpath:public/dist/.vite/manifest.json`, which it reads when
+the application starts. If the manifest or the entry point in it is missing, the application fails to start.
+
+To let Gradle build the assets, use for example the
+https://github.com/node-gradle/gradle-node-plugin[Gradle plugin for Node]:
+
+.build.gradle
+[source,groovy]
+----
+import com.github.gradle.node.npm.task.NpmTask
+
+plugins {
+    id('com.github.node-gradle.node').version('7.1.0')
+}
+
+tasks.register('viteBuild', NpmTask) {
+    dependsOn('npmInstall')
+    inputs.dir('src/main/javascript')
+    inputs.files('package.json', 'package-lock.json', 'vite.config.js')
+    outputs.dir('src/main/resources/public/dist')
+    outputs.dir('src/main/resources/ssr')
+    args = ['run', 'build']
+}
+
+tasks.named('processResources') {
+    dependsOn('viteBuild')
+}
+----
+
+[[earlier-versions]]
+=== Earlier Versions
+
+[cols="1,1,3"]
+|===
+| Grails | Java | Plugin
+
+| 7
+| 17
+| Version 3, `io.github.matrei:grails-inertia`
+
+| 6
+| 11
+| Version 2, `io.github.matrei:grails-inertia-plugin`
+
+| 5
+| 8
+| Version 1, `io.github.matrei:grails-inertia-plugin`
+|===
+
+These versions are documented in the README of their tags in the {projectUrl}/tags[repository].
