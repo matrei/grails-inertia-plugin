@@ -14,6 +14,13 @@
       "allowedVersions": "!/SNAPSHOT$/"
     },
     {
+      "description": "The plugin is built and tested with the lowest version of Grails that it supports",
+      "matchPackageNames": [
+        "org.apache.grails:**"
+      ],
+      "enabled": false
+    },
+    {
       "description": "Update the client of the quickstart command as a whole, since its packages depend on each other",
       "matchFileNames": [
         "src/cli/resources/inertia/quickstart/package.json"
