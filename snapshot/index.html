@@ -711,6 +711,7 @@ the same way with the React and Svelte adapters of Inertia. Create these files i
   <span class="key"><span class="delimiter">&quot;</span><span class="content">name</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">myapp</span><span class="delimiter">&quot;</span></span>,
   <span class="key"><span class="delimiter">&quot;</span><span class="content">version</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">0.1.0</span><span class="delimiter">&quot;</span></span>,
   <span class="key"><span class="delimiter">&quot;</span><span class="content">private</span><span class="delimiter">&quot;</span></span>: <span class="value">true</span>,
+  <span class="key"><span class="delimiter">&quot;</span><span class="content">type</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">module</span><span class="delimiter">&quot;</span></span>,
   <span class="key"><span class="delimiter">&quot;</span><span class="content">scripts</span><span class="delimiter">&quot;</span></span>: {
     <span class="key"><span class="delimiter">&quot;</span><span class="content">serve</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">vite --port 3000</span><span class="delimiter">&quot;</span></span>,
     <span class="key"><span class="delimiter">&quot;</span><span class="content">build</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">vite build &amp;&amp; vite build --outDir src/main/resources/ssr --ssr src/main/javascript/ssr.js</span><span class="delimiter">&quot;</span></span>
@@ -726,6 +727,9 @@ the same way with the React and Svelte adapters of Inertia. Create these files i
   }
 }</code></pre>
 </div>
+</div>
+<div class="paragraph">
+<p><code>"type": "module"</code> is needed for Vite to load the <code>@inertiajs/vite</code> plugin, which is an ES module.</p>
 </div>
 <div class="paragraph">
 <p>The second command of the <code>build</code> script builds the bundle for <a href="#ssr">Server-Side Rendering</a>. Leave it out if you don&#8217;t use that.</p>
@@ -1639,7 +1643,8 @@ are optional:</p>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>inertia.ssr.bundle</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>src/main/resources/ssr/ssr.mjs</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">The path of the server-side rendering bundle.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The path of the server-side rendering bundle. If it doesn&#8217;t exist, the plugin looks for <code>ssr.mjs</code> and <code>ssr.js</code> in
+<code>src/main/resources/ssr</code>.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>inertia.ssr.connect-timeout</code></p></td>
@@ -1840,12 +1845,12 @@ createServer(page =&gt;
 <h3 id="ssr-production">Production</h3>
 <div class="paragraph">
 <p>Node.js reads the bundle from the file system, not from the jar or war of the application. <code>inertia.ssr.bundle</code> is
-relative to the directory in which the application is started, so put the bundle on the server and set its path, for
-example with an environment variable:</p>
+relative to the directory in which the application is started, so put the contents of <code>src/main/resources/ssr</code> on
+the server and set the path of the bundle, for example with an environment variable:</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="CodeRay highlight"><code data-lang="shell">INERTIA_SSR_ENABLED=true INERTIA_SSR_BUNDLE=/app/ssr/ssr.mjs java -jar myapp.jar</code></pre>
+<pre class="CodeRay highlight"><code data-lang="shell">INERTIA_SSR_ENABLED=true INERTIA_SSR_BUNDLE=/app/ssr/ssr.js java -jar myapp.jar</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -1863,8 +1868,27 @@ example with an environment variable:</p>
 </div>
 </div>
 <div class="paragraph">
-<p>The bundle is named <code>ssr.js</code> instead of <code>ssr.mjs</code> if <code>package.json</code> contains <code>"type": "module"</code>. Node.js then also needs
-a <code>package.json</code> with that setting next to the bundle.</p>
+<p>The bundle is an ES module, as <code>package.json</code> says with <code>"type": "module"</code>. Put a <code>package.json</code> that says so next to the
+bundle on the server as well:</p>
+</div>
+<div class="listingblock">
+<div class="title">/app/ssr/package.json</div>
+<div class="content">
+<pre class="CodeRay highlight"><code data-lang="json">{ <span class="key"><span class="delimiter">&quot;</span><span class="content">type</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">module</span><span class="delimiter">&quot;</span></span> }</code></pre>
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+If you set up Vite with a <code>vite.config.mjs</code> instead, and without <code>"type": "module"</code>, the bundle is named <code>ssr.mjs</code>
+and needs no <code>package.json</code> on the server. The plugin finds both names in <code>src/main/resources/ssr</code>.
+</td>
+</tr>
+</table>
 </div>
 </div>
 <div class="sect2">
@@ -1941,7 +1965,7 @@ the application starts, so a manifest without it fails the startup.</p>
 <div id="footer">
 <div id="footer-text">
 Version 4.1.2-SNAPSHOT<br>
-Last updated 2026-12-30 11:18:17 UTC
+Last updated 2026-12-30 12:10:58 UTC
 </div>
 </div>
 </body>
